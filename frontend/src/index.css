@@ -13,3 +13,28 @@
   transform: translateY(-4px);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
 }
+
+/* Định dạng nội dung chương & ảnh minh họa khi đọc */
+.chapter-content p {
+  margin-bottom: 1.25em;
+  line-height: 1.85;
+  text-align: justify;
+}
+
+.chapter-content img {
+  display: block;
+  max-width: 100%;
+  max-height: 80vh;
+  height: auto;
+  margin: 1.75rem auto;
+  border-radius: 0.5rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.chapter-content h1,
+.chapter-content h2,
+.chapter-content h3 {
+  font-weight: 700;
+  margin-top: 1.5em;
+  margin-bottom: 0.75em;
+}
