@@ -4,6 +4,8 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
 import LoginRegister from './pages/LoginRegister';
+import NovelDetail from './pages/NovelDetail';
+import ReadChapter from './pages/ReadChapter';
 
 const ComingSoon = ({ title }) => (
   <div className="flex-grow flex items-center justify-center text-on-surface-variant p-10">
@@ -22,8 +24,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/auth" element={<LoginRegister />} />
-          <Route path="/novels/:id" element={<ComingSoon title="Chi tiết truyện" />} />
-          <Route path="/chapters/:id" element={<ComingSoon title="Trang đọc truyện" />} />
+          <Route path="/novels/:id" element={<NovelDetail />} />
+          <Route path="/chapters/:id" element={<ReadChapter />} />
           <Route path="/studio" element={<ComingSoon title="Studio Đăng truyện" />} />
         </Routes>
         <Footer />
