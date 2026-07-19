@@ -6,15 +6,7 @@ import HomePage from './pages/HomePage';
 import LoginRegister from './pages/LoginRegister';
 import NovelDetail from './pages/NovelDetail';
 import ReadChapter from './pages/ReadChapter';
-
-const ComingSoon = ({ title }) => (
-  <div className="flex-grow flex items-center justify-center text-on-surface-variant p-10">
-    <div className="glass-panel p-8 rounded-xl text-center">
-      <h2 className="text-headline-sm text-primary mb-2">{title}</h2>
-      <p>Tính năng này sẽ được làm ở bước tiếp theo!</p>
-    </div>
-  </div>
-);
+import StudioDashboard from './pages/StudioDashboard';
 
 export default function App() {
   return (
@@ -26,7 +18,7 @@ export default function App() {
           <Route path="/auth" element={<LoginRegister />} />
           <Route path="/novels/:id" element={<NovelDetail />} />
           <Route path="/chapters/:id" element={<ReadChapter />} />
-          <Route path="/studio" element={<ComingSoon title="Studio Đăng truyện" />} />
+          <Route path="/studio" element={<StudioDashboard />} />
         </Routes>
         <Footer />
       </BrowserRouter>
