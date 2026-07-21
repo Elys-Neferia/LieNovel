@@ -1,31 +1,38 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import axiosClient, { getImageUrl } from '../api/axiosClient';
+import axiosClient, { getImageUrl, formatViews } from '../api/axiosClient';
 
 export default function HomePage() {
   const [novels, setNovels] = useState([]);
+  const [topNovels, setTopNovels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('search') || '';
 
   useEffect(() => {
-    const fetchNovels = async () => {
+    const fetchData = async () => {
       setLoading(true);
       try {
-        const res = await axiosClient.get('/novels', {
-          params: searchQuery ? { search: searchQuery } : {},
-        });
-        setNovels(res.data);
+        const [novelsRes, topRes] = await Promise.all([
+          axiosClient.get('/novels', {
+            params: searchQuery ? { search: searchQuery } : {},
+          }),
+          axiosClient.get('/novels', {
+            params: { sort: 'views', limit: 5 },
+          }),
+        ]);
+        setNovels(novelsRes.data);
+        setTopNovels(topRes.data);
       } catch (err) {
         console.error('Lỗi tải danh sách truyện:', err);
       } finally {
         setLoading(false);
       }
     };
-    fetchNovels();
+    fetchData();
   }, [searchQuery]);
 
-  const featuredNovel = novels[0];
+  const featuredNovel = topNovels[0] || novels[0];
 
   return (
     <main className="flex-grow w-full max-w-container-max mx-auto px-4 md:px-6 py-10 space-y-16">
@@ -45,14 +52,20 @@ export default function HomePage() {
                 {featuredNovel?.description ||
                   'Nơi đọc và đăng tải những bộ Light Novel hấp dẫn kèm tranh minh họa sắc nét.'}
               </p>
-              <div className="flex gap-4 pt-2">
+              <div className="flex items-center gap-4 pt-2">
                 {featuredNovel ? (
-                  <Link
-                    to={`/novels/${featuredNovel.id}`}
-                    className="bg-primary text-on-primary px-6 py-2.5 rounded-lg font-ui-medium hover:bg-primary/90 transition-colors shadow-sm"
-                  >
-                    Đọc ngay
-                  </Link>
+                  <>
+                    <Link
+                      to={`/novels/${featuredNovel.id}`}
+                      className="bg-primary text-on-primary px-6 py-2.5 rounded-lg font-ui-medium hover:bg-primary/90 transition-colors shadow-sm"
+                    >
+                      Đọc ngay
+                    </Link>
+                    <span className="text-ui-small text-on-surface-variant flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[18px] text-tertiary">visibility</span>
+                      {formatViews(featuredNovel.views)} lượt xem
+                    </span>
+                  </>
                 ) : (
                   <Link
                     to="/studio"
@@ -121,8 +134,12 @@ export default function HomePage() {
                           <span className="material-symbols-outlined text-[16px]">menu_book</span> Đọc
                         </span>
                       </div>
-                      <div className="absolute top-2 left-2 bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded font-label-caps text-[10px] uppercase">
+                      <div className="absolute top-2 left-2 bg-secondary-container/90 text-on-secondary-container px-2 py-0.5 rounded font-label-caps text-[10px] uppercase">
                         {novel.status}
+                      </div>
+                      <div className="absolute bottom-2 right-2 bg-black/70 text-on-surface px-2 py-0.5 rounded-full text-[11px] flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[13px] text-tertiary">visibility</span>
+                        {formatViews(novel.views)}
                       </div>
                     </div>
                     <div className="p-3">
@@ -140,38 +157,53 @@ export default function HomePage() {
           </section>
         </div>
 
-        {/* Sidebar */}
+        {/* Sidebar: Bảng xếp hạng thật (Top Ranking) */}
         <aside className="lg:col-span-4 space-y-10">
           <div className="glass-panel rounded-xl p-6 shadow-lg">
-            <h2 className="font-headline-sm text-[20px] text-primary mb-4 flex items-center gap-2">
-              <span className="material-symbols-outlined text-secondary">trending_up</span>
-              Nổi bật trên Lumie
+            <h2 className="font-headline-sm text-[20px] text-primary mb-5 flex items-center gap-2">
+              <span className="material-symbols-outlined text-tertiary">trending_up</span>
+              Top Ranking
             </h2>
             <div className="space-y-3">
-              {novels.slice(0, 5).map((novel, idx) => (
-                <Link
-                  key={novel.id}
-                  to={`/novels/${novel.id}`}
-                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-container transition-colors group"
-                >
-                  <span className="font-display-lg text-[22px] text-secondary font-bold w-6 text-center">
-                    {idx + 1}
-                  </span>
-                  <img
-                    className="w-10 h-14 object-cover rounded shadow-sm"
-                    alt={novel.title}
-                    src={getImageUrl(novel.cover_image)}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-ui-medium text-on-surface truncate group-hover:text-primary">
-                      {novel.title}
-                    </h4>
-                    <p className="font-ui-small text-[12px] text-on-surface-variant truncate">
-                      {novel.author_name || novel.author_username}
-                    </p>
-                  </div>
-                </Link>
-              ))}
+              {topNovels.length === 0 ? (
+                <p className="text-ui-small text-on-surface-variant">Chưa có dữ liệu xếp hạng.</p>
+              ) : (
+                topNovels.map((novel, idx) => (
+                  <Link
+                    key={novel.id}
+                    to={`/novels/${novel.id}`}
+                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-container transition-all duration-200 group border border-transparent hover:border-primary/40"
+                  >
+                    <span
+                      className={`font-display-lg text-[22px] font-bold w-6 text-center ${
+                        idx === 0
+                          ? 'text-tertiary'
+                          : idx === 1
+                          ? 'text-primary'
+                          : idx === 2
+                          ? 'text-secondary'
+                          : 'text-on-surface-variant/50'
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                    <img
+                      className="w-10 h-14 object-cover rounded shadow-sm"
+                      alt={novel.title}
+                      src={getImageUrl(novel.cover_image)}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-ui-medium text-on-surface truncate group-hover:text-primary">
+                        {novel.title}
+                      </h4>
+                      <p className="font-ui-small text-[12px] text-on-surface-variant flex items-center gap-1 mt-0.5">
+                        <span className="material-symbols-outlined text-[14px] text-tertiary">visibility</span>
+                        {formatViews(novel.views)} lượt xem
+                      </p>
+                    </div>
+                  </Link>
+                ))
+              )}
             </div>
           </div>
         </aside>

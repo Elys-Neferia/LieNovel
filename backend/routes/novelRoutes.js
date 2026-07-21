@@ -20,7 +20,16 @@ router.get('/', async (req, res) => {
             params.push(`%${search}%`);
         }
 
-        query += ' ORDER BY n.updated_at DESC';
+         if (sort === 'views') {
+            query += ' ORDER BY n.views DESC, n.updated_at DESC';
+        } else {
+            query += ' ORDER BY n.updated_at DESC';
+        }
+
+        if (limit && !isNaN(parseInt(limit, 10))) {
+            query += ' LIMIT ?';
+            params.push(parseInt(limit, 10));
+        }
 
         const [novels] = await db.query(query, params);
         res.json(novels);

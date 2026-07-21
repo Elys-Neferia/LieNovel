@@ -22,8 +22,12 @@ router.get('/:id', async (req, res) => {
         }
 
         const chapter = rows[0];
+        // Tăng lượt xem cho bộ truyện
+        await db.query(
+            'UPDATE novels SET views = COALESCE(views, 0) + 1 WHERE id = ?',
+            [chapter.novel_id]
+        );
 
-        // Lấy toàn bộ danh sách ID chương của bộ truyện theo đúng thứ tự Tập -> Chương
         const [allChapters] = await db.query(
             `SELECT c.id
              FROM chapters c
@@ -57,7 +61,6 @@ router.post('/', authMiddleware, async (req, res) => {
     }
 
     try {
-        // Kiểm tra volume có thuộc về truyện của user này không
         const [vols] = await db.query(
             `SELECT v.novel_id, n.user_id
              FROM volumes v
@@ -76,7 +79,6 @@ router.post('/', authMiddleware, async (req, res) => {
             [volume_id, title, chapter_number, content]
         );
 
-        // Cập nhật thời gian mới nhất của truyện để đẩy truyện lên đầu trang chủ
         await db.query('UPDATE novels SET updated_at = CURRENT_TIMESTAMP WHERE id = ?', [vols[0].novel_id]);
 
         res.status(201).json({
@@ -121,7 +123,6 @@ router.put('/:id', authMiddleware, async (req, res) => {
     }
 });
 
-// Xóa chương - Chỉ chủ sở hữu
 router.delete('/:id', authMiddleware, async (req, res) => {
     const chapterId = req.params.id;
 

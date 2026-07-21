@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import axiosClient, { getImageUrl } from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
+import axiosClient, { getImageUrl, formatViews } from '../api/axiosClient';
 
 export default function NovelDetail() {
   const { id } = useParams();
@@ -80,15 +80,19 @@ export default function NovelDetail() {
         </div>
 
         <div className="flex-1 flex flex-col space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-caps text-label-caps uppercase">
-              {novel.status}
-            </span>
-            <span className="text-ui-small text-on-surface-variant">
-              Tác giả / Nhóm dịch:{' '}
-              <strong className="text-primary">{novel.author_name || novel.author_username}</strong>
-            </span>
-          </div>
+          <div className="flex flex-wrap items-center gap-3">
+         <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-caps text-label-caps uppercase">
+           {novel.status}
+         </span>
+         <span className="text-ui-small text-on-surface-variant flex items-center gap-1">
+           <span className="material-symbols-outlined text-[18px] text-tertiary">visibility</span>
+           <strong className="text-on-surface">{formatViews(novel.views)}</strong> lượt xem
+         </span>
+         <span className="text-ui-small text-on-surface-variant">
+           Tác giả / Nhóm dịch:{' '}
+           <strong className="text-primary">{novel.author_name || novel.author_username}</strong>
+         </span>
+       </div>
 
           <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-primary">
             {novel.title}
