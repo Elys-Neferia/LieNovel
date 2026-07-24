@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const LUMIE_LOGO =
@@ -9,11 +9,17 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSearch = (e) => {
     e.preventDefault();
-    navigate(search.trim() ? `/?search=${encodeURIComponent(search.trim())}` : '/');
+    navigate(search.trim() ? `/library?search=${encodeURIComponent(search.trim())}` : '/library');
   };
+
+  const navLinkClass = (path) =>
+    location.pathname === path
+      ? 'text-primary border-b-2 border-primary font-bold pb-1 transition-colors duration-200'
+      : 'text-on-surface-variant font-medium hover:text-secondary transition-colors duration-200';
 
   return (
     <header className="bg-surface/85 text-primary top-0 sticky backdrop-blur-md border-b border-outline-variant/30 shadow-sm z-50">
@@ -27,16 +33,13 @@ export default function Navbar() {
             <span>Lumie</span>
           </Link>
           <nav className="hidden md:flex gap-5">
-            <Link
-              to="/"
-              className="text-primary border-b-2 border-primary font-bold pb-1 hover:text-secondary transition-colors duration-200"
-            >
+            <Link to="/" className={navLinkClass('/')}>
               Home
             </Link>
-            <Link
-              to="/studio"
-              className="text-on-surface-variant font-medium hover:text-secondary transition-colors duration-200"
-            >
+            <Link to="/library" className={navLinkClass('/library')}>
+              Thư viện
+            </Link>
+            <Link to="/studio" className={navLinkClass('/studio')}>
               Đăng truyện
             </Link>
           </nav>

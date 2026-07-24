@@ -93,11 +93,25 @@ export default function NovelDetail() {
            <strong className="text-primary">{novel.author_name || novel.author_username}</strong>
          </span>
        </div>
-
+       
           <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-primary">
             {novel.title}
           </h1>
 
+          {novel.genres?.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {novel.genres.map((g) => (
+                <Link
+                  key={g.id}
+                  to={`/library?genre=${g.slug}`}
+                  className="px-3 py-0.5 rounded-full bg-surface-container-high text-secondary text-[12px] border border-outline-variant/40 hover:border-primary hover:text-primary transition-colors"
+                >
+                  {g.name}
+                </Link>
+              ))}
+            </div>
+          )}
+          
           <p className="font-body-md text-on-surface-variant whitespace-pre-line leading-relaxed">
             {novel.description || 'Chưa có mô tả cho bộ truyện này.'}
           </p>

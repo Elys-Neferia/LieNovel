@@ -10,6 +10,7 @@ export default function StudioDashboard() {
   const [myNovels, setMyNovels] = useState([]);
   const [selectedNovel, setSelectedNovel] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [genres, setGenres] = useState([]);
 
   // State tạo / sửa Truyện
   const [showNovelForm, setShowNovelForm] = useState(false);
@@ -19,6 +20,7 @@ export default function StudioDashboard() {
     cover_image: '',
     description: '',
     status: 'ongoing',
+    genre_ids: [],
   });
   const [uploadingCover, setUploadingCover] = useState(false);
 
@@ -69,6 +71,10 @@ export default function StudioDashboard() {
     }
   }, [user, authLoading]);
 
+  useEffect(() => {
+  axiosClient.get('/genres').then((res) => setGenres(res.data)).catch(() => {});
+}, []);
+
   const handleUploadCover = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -89,7 +95,7 @@ export default function StudioDashboard() {
 
   const openCreateNovel = () => {
     setEditingNovelId(null);
-    setNovelForm({ title: '', cover_image: '', description: '', status: 'ongoing' });
+    setNovelForm({ title: '', cover_image: '', description: '', status: 'ongoing', genre_ids: [] });
     setShowNovelForm(true);
   };
 
@@ -100,9 +106,22 @@ export default function StudioDashboard() {
       cover_image: novel.cover_image || '',
       description: novel.description || '',
       status: novel.status || 'ongoing',
+      genre_ids: novel.genres ? novel.genres.map((g) => g.id) : [],
     });
     setShowNovelForm(true);
   };
+
+  const toggleGenre = (genreId) => {
+  setNovelForm((prev) => {
+    const exists = prev.genre_ids.includes(genreId);
+    return {
+      ...prev,
+      genre_ids: exists
+        ? prev.genre_ids.filter((id) => id !== genreId)
+        : [...prev.genre_ids, genreId],
+    };
+  });
+};
 
   const handleSaveNovel = async (e) => {
     e.preventDefault();
@@ -303,6 +322,31 @@ export default function StudioDashboard() {
                   <option value="hiatus">Tạm ngưng (Hiatus)</option>
                 </select>
               </div>
+
+              <div>
+             <label className="block text-ui-small text-on-surface-variant mb-2">
+               Thể loại (có thể chọn nhiều)
+             </label>
+             <div className="flex flex-wrap gap-2">
+               {genres.map((g) => {
+                 const active = novelForm.genre_ids.includes(g.id);
+                 return (
+                   <button
+                     key={g.id}
+                     type="button"
+                     onClick={() => toggleGenre(g.id)}
+                     className={`px-3 py-1 rounded-full text-[13px] border transition-colors ${
+                       active
+                         ? 'bg-primary text-on-primary border-primary font-medium'
+                         : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:border-primary'
+                     }`}
+                   >
+                     {g.name}
+                   </button>
+                 );
+               })}
+             </div>
+           </div>
 
               <div>
                 <label className="block text-ui-small text-on-surface-variant mb-1">

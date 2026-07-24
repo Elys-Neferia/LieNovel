@@ -5,6 +5,7 @@ import axiosClient, { getImageUrl, formatViews } from '../api/axiosClient';
 export default function HomePage() {
   const [novels, setNovels] = useState([]);
   const [topNovels, setTopNovels] = useState([]);
+  const [genres, setGenres] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('search') || '';
@@ -13,18 +14,20 @@ export default function HomePage() {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const [novelsRes, topRes] = await Promise.all([
+        const [novelsRes, topRes, genresRes] = await Promise.all([
           axiosClient.get('/novels', {
             params: searchQuery ? { search: searchQuery } : {},
           }),
           axiosClient.get('/novels', {
             params: { sort: 'views', limit: 5 },
           }),
+          axiosClient.get('/genres'),
         ]);
         setNovels(novelsRes.data);
         setTopNovels(topRes.data);
+        setGenres(genresRes.data);
       } catch (err) {
-        console.error('Lỗi tải danh sách truyện:', err);
+        console.error('Lỗi tải dữ liệu trang chủ:', err);
       } finally {
         setLoading(false);
       }
@@ -100,7 +103,12 @@ export default function HomePage() {
               <h2 className="font-headline-sm text-headline-sm text-primary">
                 {searchQuery ? `Kết quả tìm kiếm: "${searchQuery}"` : 'Mới cập nhật'}
               </h2>
-              <span className="font-ui-small text-on-surface-variant">{novels.length} bộ truyện</span>
+              <Link
+                to="/library"
+                className="font-ui-small text-ui-small text-secondary hover:underline flex items-center"
+              >
+                Xem thư viện <span className="material-symbols-outlined text-[16px] ml-1">arrow_forward</span>
+              </Link>
             </div>
 
             {loading ? (
@@ -157,7 +165,6 @@ export default function HomePage() {
           </section>
         </div>
 
-        {/* Sidebar: Bảng xếp hạng thật (Top Ranking) */}
         <aside className="lg:col-span-4 space-y-10">
           <div className="glass-panel rounded-xl p-6 shadow-lg">
             <h2 className="font-headline-sm text-[20px] text-primary mb-5 flex items-center gap-2">
@@ -204,6 +211,28 @@ export default function HomePage() {
                   </Link>
                 ))
               )}
+            </div>
+            <Link
+              to="/library?sort=views"
+              className="block text-center w-full mt-4 py-2 text-primary font-ui-small border border-outline-variant rounded-lg hover:bg-surface-container transition-colors"
+            >
+              Xem toàn bộ bảng xếp hạng
+            </Link>
+          </div>
+
+          {/* Popular Tags */}
+          <div className="glass-panel rounded-xl p-6 shadow-lg">
+            <h2 className="font-headline-sm text-[20px] text-primary mb-4">Thể loại</h2>
+            <div className="flex flex-wrap gap-2">
+              {genres.map((g) => (
+                <Link
+                  key={g.id}
+                  to={`/library?genre=${g.slug}`}
+                  className="px-3 py-1 bg-surface-container text-on-surface rounded-full text-[12px] hover:bg-primary hover:text-on-primary transition-colors border border-outline-variant/30"
+                >
+                  {g.name}
+                </Link>
+              ))}
             </div>
           </div>
         </aside>

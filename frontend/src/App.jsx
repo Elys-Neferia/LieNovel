@@ -7,6 +7,7 @@ import LoginRegister from './pages/LoginRegister';
 import NovelDetail from './pages/NovelDetail';
 import ReadChapter from './pages/ReadChapter';
 import StudioDashboard from './pages/StudioDashboard';
+import LibraryPage from './pages/LibraryPage';
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
         <Navbar />
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/library" element={<LibraryPage />} />
           <Route path="/auth" element={<LoginRegister />} />
           <Route path="/novels/:id" element={<NovelDetail />} />
           <Route path="/chapters/:id" element={<ReadChapter />} />
