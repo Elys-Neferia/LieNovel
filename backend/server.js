@@ -10,6 +10,7 @@ const authRoutes = require('./routes/authRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const novelRoutes = require('./routes/novelRoutes');
 const chapterRoutes = require('./routes/chapterRoutes');
+const genreRoutes = require('./routes/genreRoutes');
 
 const app = express();
 
@@ -32,7 +33,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/novels', novelRoutes);
 app.use('/api/chapters', chapterRoutes);
-
+app.use('/api/genres', genreRoutes);
 app.get('/', (req, res) => {
     res.send('Light Novel API đang chạy!');
 });
