@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import axiosClient from '../api/axiosClient';
+import ComentSection from '../components/CommentSection';
 
 const THEMES = {
   dark: {
@@ -264,6 +265,16 @@ export default function ReadChapter() {
 
         <div className="border-t border-outline-variant/30 pt-4 mt-8">
           <NavigationBar />
+          <div>
+            {/*khung binh luận*/}
+            <div className='mt-8'>
+              <CommentSection 
+              novelId={chapter.novel_id} 
+              chapterId={chapter.id} 
+              theme={theme}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </div>
