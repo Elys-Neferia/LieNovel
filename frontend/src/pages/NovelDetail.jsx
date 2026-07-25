@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axiosClient, { getImageUrl, formatViews } from '../api/axiosClient';
+import CommentSection from '../components/CommentSection';
 
 export default function NovelDetail() {
   const { id } = useParams();
@@ -218,6 +219,8 @@ export default function NovelDetail() {
           </div>
         )}
       </section>
+      {/*Binh luận của bộ truyện*/}
+      <CommentSection novelId={novel.id} />
     </main>
   );
 }
