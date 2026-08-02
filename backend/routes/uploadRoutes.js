@@ -4,7 +4,14 @@ const authMiddleware = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-// POST /api/upload?type=cover hoặc ?type=illustration
+const folderMap = {
+    cover: 'covers',
+    illustration: 'illustrations',
+    avatar: 'avatars',
+    banner: 'banners'
+};
+
+// POST /api/upload?type=cover|illustration|avatar|banner
 router.post('/', authMiddleware, (req, res) => {
     upload.single('image')(req, res, (err) => {
         if (err) {
@@ -14,14 +21,14 @@ router.post('/', authMiddleware, (req, res) => {
             return res.status(400).json({ message: 'Vui lòng chọn một file ảnh.' });
         }
 
-        const folder = req.query.type === 'cover' ? 'covers' : 'illustrations';
+        const folder = folderMap[req.query.type] || 'illustrations';
         const relativePath = `/uploads/${folder}/${req.file.filename}`;
         const fullUrl = `${req.protocol}://${req.get('host')}${relativePath}`;
 
         res.status(201).json({
             message: 'Upload ảnh thành công!',
-            path: relativePath, // Dùng lưu cover_image
-            url: fullUrl        // Dùng chèn trực tiếp vào thẻ <img> trong chương
+            path: relativePath,
+            url: fullUrl
         });
     });
 });

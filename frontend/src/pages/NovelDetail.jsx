@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import axiosClient, { getImageUrl, formatViews } from '../api/axiosClient';
+import { useAuth } from '../context/AuthContext';
 import CommentSection from '../components/CommentSection';
 
 export default function NovelDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
+
   const [novel, setNovel] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [openVolumes, setOpenVolumes] = useState({});
+
+  const [bookmarked, setBookmarked] = useState(false);
+  const [lastRead, setLastRead] = useState(null);
 
   useEffect(() => {
     const fetchNovel = async () => {
@@ -32,6 +37,35 @@ export default function NovelDetail() {
     };
     fetchNovel();
   }, [id]);
+
+  // Kiểm tra trạng thái Theo dõi & Lịch sử đọc của user hiện tại
+  useEffect(() => {
+    if (!user) {
+      setBookmarked(false);
+      setLastRead(null);
+      return;
+    }
+    axiosClient
+      .get(`/library/novel-status/${id}`)
+      .then((res) => {
+        setBookmarked(res.data.bookmarked);
+        setLastRead(res.data.lastRead);
+      })
+      .catch(() => {});
+  }, [id, user]);
+
+  const handleToggleBookmark = async () => {
+    if (!user) {
+      navigate('/auth?mode=login');
+      return;
+    }
+    try {
+      const res = await axiosClient.post(`/library/bookmarks/${id}`);
+      setBookmarked(res.data.bookmarked);
+    } catch (err) {
+      alert('Không thể cập nhật trạng thái theo dõi.');
+    }
+  };
 
   const toggleVolume = (volId) => {
     setOpenVolumes((prev) => ({ ...prev, [volId]: !prev[volId] }));
@@ -62,13 +96,14 @@ export default function NovelDetail() {
 
   return (
     <main className="flex-grow w-full max-w-container-max mx-auto px-4 md:px-6 py-10 space-y-10">
+      {/* Breadcrumb */}
       <div className="text-ui-small text-on-surface-variant flex items-center gap-2">
         <Link to="/" className="hover:text-primary transition-colors">Home</Link>
         <span>/</span>
         <span className="text-on-surface truncate">{novel.title}</span>
       </div>
 
-      {/* Khối thông tin truyện */}
+      {/* Thông tin truyện */}
       <section className="glass-panel rounded-xl p-6 md:p-8 shadow-xl flex flex-col md:flex-row gap-8">
         <div className="w-48 md:w-60 mx-auto md:mx-0 flex-shrink-0">
           <div className="aspect-[2/3] rounded-lg overflow-hidden shadow-2xl border border-outline-variant/30 bg-surface-container-low">
@@ -82,19 +117,24 @@ export default function NovelDetail() {
 
         <div className="flex-1 flex flex-col space-y-4">
           <div className="flex flex-wrap items-center gap-3">
-         <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-caps text-label-caps uppercase">
-           {novel.status}
-         </span>
-         <span className="text-ui-small text-on-surface-variant flex items-center gap-1">
-           <span className="material-symbols-outlined text-[18px] text-tertiary">visibility</span>
-           <strong className="text-on-surface">{formatViews(novel.views)}</strong> lượt xem
-         </span>
-         <span className="text-ui-small text-on-surface-variant">
-           Tác giả / Nhóm dịch:{' '}
-           <strong className="text-primary">{novel.author_name || novel.author_username}</strong>
-         </span>
-       </div>
-       
+            <span className="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-caps text-label-caps uppercase">
+              {novel.status}
+            </span>
+            <span className="text-ui-small text-on-surface-variant flex items-center gap-1">
+              <span className="material-symbols-outlined text-[18px] text-tertiary">visibility</span>
+              <strong className="text-on-surface">{formatViews(novel.views)}</strong> lượt xem
+            </span>
+            <span className="text-ui-small text-on-surface-variant">
+            Tác giả / Nhóm dịch:{' '}
+            <Link
+              to={`/users/${novel.user_id}`}
+              className="text-primary font-semibold hover:underline"
+            >
+              {novel.author_name || novel.author_username}
+            </Link>
+          </span>
+          </div>
+
           <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-primary">
             {novel.title}
           </h1>
@@ -112,12 +152,22 @@ export default function NovelDetail() {
               ))}
             </div>
           )}
-          
+
           <p className="font-body-md text-on-surface-variant whitespace-pre-line leading-relaxed">
             {novel.description || 'Chưa có mô tả cho bộ truyện này.'}
           </p>
 
-          <div className="pt-4 mt-auto flex flex-wrap gap-4">
+          <div className="pt-4 mt-auto flex flex-wrap gap-3">
+            {lastRead && (
+              <Link
+                to={`/chapters/${lastRead.chapter_id}`}
+                className="bg-tertiary text-on-tertiary px-6 py-2.5 rounded-lg font-ui-medium hover:opacity-90 transition-opacity shadow-md flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[20px]">play_arrow</span>
+                Đọc tiếp Ch. {lastRead.chapter_number}
+              </Link>
+            )}
+
             {firstChapter ? (
               <Link
                 to={`/chapters/${firstChapter.id}`}
@@ -132,13 +182,28 @@ export default function NovelDetail() {
               </span>
             )}
 
+            <button
+              type="button"
+              onClick={handleToggleBookmark}
+              className={`px-5 py-2.5 rounded-lg font-ui-medium border transition-colors flex items-center gap-2 ${
+                bookmarked
+                  ? 'bg-error-container/50 border-error text-error'
+                  : 'border-outline-variant text-on-surface hover:border-primary hover:text-primary'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[20px]">
+                {bookmarked ? 'bookmark_added' : 'bookmark_add'}
+              </span>
+              {bookmarked ? 'Đã theo dõi' : 'Theo dõi'}
+            </button>
+
             {isOwner && (
               <Link
                 to="/studio"
                 className="border border-primary/50 text-primary px-5 py-2.5 rounded-lg font-ui-medium hover:bg-primary/10 transition-colors flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[20px]">edit</span>
-                Quản lý tập & chương
+                Quản lý
               </Link>
             )}
           </div>
@@ -162,7 +227,6 @@ export default function NovelDetail() {
                 key={volume.id}
                 className="bg-surface-container rounded-xl border border-outline-variant/30 overflow-hidden shadow-md"
               >
-                {/* Tiêu đề Tập */}
                 <button
                   type="button"
                   onClick={() => toggleVolume(volume.id)}
@@ -184,7 +248,6 @@ export default function NovelDetail() {
                   </div>
                 </button>
 
-                {/* Danh sách Chương thuộc Tập */}
                 {openVolumes[volume.id] && (
                   <div className="divide-y divide-outline-variant/20">
                     {!volume.chapters || volume.chapters.length === 0 ? (
@@ -205,6 +268,11 @@ export default function NovelDetail() {
                             <span className="text-on-surface group-hover:text-primary transition-colors truncate">
                               {chapter.title}
                             </span>
+                            {lastRead?.chapter_id === chapter.id && (
+                              <span className="px-2 py-0.5 rounded bg-tertiary/20 text-tertiary text-[11px] font-medium">
+                                Đang đọc
+                              </span>
+                            )}
                           </div>
                           <span className="text-[12px] text-on-surface-variant flex-shrink-0 ml-4">
                             {new Date(chapter.created_at).toLocaleDateString('vi-VN')}
@@ -219,7 +287,8 @@ export default function NovelDetail() {
           </div>
         )}
       </section>
-      {/*Binh luận của bộ truyện*/}
+
+      {/* Bình luận */}
       <CommentSection novelId={novel.id} />
     </main>
   );

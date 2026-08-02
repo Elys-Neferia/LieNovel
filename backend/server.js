@@ -12,11 +12,12 @@ const novelRoutes = require('./routes/novelRoutes');
 const chapterRoutes = require('./routes/chapterRoutes');
 const genreRoutes = require('./routes/genreRoutes');
 const commentRoutes = require('./routes/commentRoutes');
-
+const userLibraryRoutes = require('./routes/userLibraryRoutes');
+const userRoutes = require('./routes/userRoutes');
 const app = express();
 
 // Tự động tạo thư mục uploads nếu chưa có
-const uploadDirs = ['uploads/covers', 'uploads/illustrations'];
+const uploadDirs = ['uploads/covers', 'uploads/illustrations', 'uploads/avatars', 'uploads/banners'];
 uploadDirs.forEach(dir => {
     const fullPath = path.join(__dirname, dir);
     if (!fs.existsSync(fullPath)) {
@@ -36,6 +37,8 @@ app.use('/api/novels', novelRoutes);
 app.use('/api/chapters', chapterRoutes);
 app.use('/api/genres', genreRoutes);
 app.use('/api/comments', commentRoutes);
+app.use('/api/user-library', userLibraryRoutes);
+app.use('/api/users', userRoutes);
 app.get('/', (req, res) => {
     res.send('Light Novel API đang chạy!');
 });
