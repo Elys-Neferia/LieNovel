@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-
-const LUMIE_LOGO =
+import { getImageUrl } from '../api/axiosClient';
   'https://lh3.googleusercontent.com/aida-public/AB6AXuA1IzsJu_gKsRjbtTlHlwDtZ3n3eE-1GctfyD0_QCU8PQWG2ZW5zq7Ne51n6EC4aj6_R1T-dnLESNbhA_8zOWYKJJ6bwV-4aExxIcQL6KmzdWTj6x35stz9mT783O8mkYlWXJsufKao5kexr07Y0d9Rk_9X_BxELctMJlNk5z9yArNNZggbX4bJl4RbZii1yL0-Vb1iYV5gWJNyCldNuq-Z-W1n9MIWX15m9i5IcIOzfR71AnjXe2nnrA';
 
 export default function Navbar() {
@@ -39,6 +38,9 @@ export default function Navbar() {
             <Link to="/library" className={navLinkClass('/library')}>
               Thư viện
             </Link>
+            <Link to="/bookshelf" className={navLinkClass('/bookshelf')}>
+              Tủ sách
+            </Link>
             <Link to="/studio" className={navLinkClass('/studio')}>
               Đăng truyện
             </Link>
@@ -62,15 +64,27 @@ export default function Navbar() {
           {user ? (
             <div className="flex items-center gap-3">
               <Link
-                to="/studio"
-                className="bg-primary/15 text-primary border border-primary/40 px-3 py-1.5 rounded-lg font-ui-small hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1"
-              >
-                <span className="material-symbols-outlined text-[18px]">edit_square</span>
-                <span className="hidden sm:inline">Studio</span>
-              </Link>
-              <span className="text-ui-small text-on-surface font-medium hidden md:inline">
-                {user.display_name || user.username}
-              </span>
+             to="/profile"
+             className="flex items-center gap-2 hover:opacity-85 transition-opacity"
+             title="Trang cá nhân"
+           >
+             <div className="w-8 h-8 rounded-full bg-surface-container-high border border-primary/50 overflow-hidden flex items-center justify-center">
+               {user.avatar_url ? (
+                 <img
+                   src={getImageUrl(user.avatar_url)}
+                   alt={user.display_name || user.username}
+                   className="w-full h-full object-cover"
+                 />
+               ) : (
+                 <span className="text-ui-small font-bold text-primary">
+                   {(user.display_name || user.username).charAt(0).toUpperCase()}
+                 </span>
+               )}
+             </div>
+             <span className="text-ui-small text-on-surface font-medium hidden md:inline">
+               {user.display_name || user.username}
+             </span>
+           </Link>
               <button
                 onClick={logout}
                 className="font-ui-small text-error hover:underline"

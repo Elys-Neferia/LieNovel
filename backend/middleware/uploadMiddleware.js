@@ -1,10 +1,16 @@
 const multer = require('multer');
 const path = require('path');
 
+const folderMap = {
+    cover: 'covers',
+    illustration: 'illustrations',
+    avatar: 'avatars',
+    banner: 'banners'
+};
+
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        // Mặc định lưu vào illustrations, nếu gửi ?type=cover thì lưu vào covers
-        const folder = req.query.type === 'cover' ? 'covers' : 'illustrations';
+        const folder = folderMap[req.query.type] || 'illustrations';
         cb(null, path.join(__dirname, '..', 'uploads', folder));
     },
     filename: (req, file, cb) => {
@@ -29,7 +35,7 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
     storage,
     fileFilter,
-    limits: { fileSize: 5 * 1024 * 1024 } // Giới hạn tối đa 5MB/ảnh
+    limits: { fileSize: 5 * 1024 * 1024 }
 });
 
 module.exports = upload;

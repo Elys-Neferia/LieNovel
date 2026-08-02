@@ -76,10 +76,13 @@ router.post('/login', async (req, res) => {
             token,
             user: {
                 id: user.id,
-                username: user.username,
-                email: user.email,
-                display_name: user.display_name,
-                role: user.role
+            username: user.username,
+            email: user.email,
+            display_name: user.display_name,
+            avatar_url: user.avatar_url,
+            banner_url: user.banner_url,
+            bio: user.bio,
+            role: user.role
             }
         });
     } catch (error) {
@@ -92,7 +95,7 @@ router.post('/login', async (req, res) => {
 router.get('/me', authMiddleware, async (req, res) => {
     try {
         const [users] = await db.query(
-            'SELECT id, username, email, display_name, role, created_at FROM users WHERE id = ?',
+            'SELECT id, username, email, display_name, avatar_url, banner_url, bio, role, created_at FROM users WHERE id = ?',
             [req.user.id]
         );
         if (users.length === 0) {

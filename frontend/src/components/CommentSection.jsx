@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import axiosClient from '../api/axiosClient';
+import axiosClient, { getImageUrl } from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
 
 export default function CommentSection({ novelId, chapterId = null, theme = 'dark' }) {
@@ -59,7 +59,6 @@ export default function CommentSection({ novelId, chapterId = null, theme = 'dar
     }
   };
 
-  // Màu card phù hợp với theme đang đọc
   const cardStyle =
     theme === 'sepia'
       ? 'bg-[#eae0c8] border-[#c8b99b] text-[#3b2e1e]'
@@ -81,7 +80,6 @@ export default function CommentSection({ novelId, chapterId = null, theme = 'dar
         Bình luận ({comments.length})
       </h2>
 
-      {/* Form nhập bình luận */}
       {user ? (
         <form onSubmit={handleSubmit} className="space-y-3">
           <textarea
@@ -110,7 +108,6 @@ export default function CommentSection({ novelId, chapterId = null, theme = 'dar
         </div>
       )}
 
-      {/* Danh sách bình luận */}
       {loading ? (
         <p className="text-ui-small opacity-70">Đang tải bình luận...</p>
       ) : comments.length === 0 ? (
@@ -129,10 +126,26 @@ export default function CommentSection({ novelId, chapterId = null, theme = 'dar
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-ui-small">
-                      {initial}
-                    </div>
-                    <span className="font-ui-medium font-semibold">{authorLabel}</span>
+                    <Link
+                      to={`/users/${c.user_id}`}
+                      className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold text-ui-small overflow-hidden flex-shrink-0"
+                    >
+                      {c.avatar_url ? (
+                        <img
+                          src={getImageUrl(c.avatar_url)}
+                          alt={authorLabel}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        initial
+                      )}
+                    </Link>
+                    <Link
+                      to={`/users/${c.user_id}`}
+                      className="font-ui-medium font-semibold hover:text-primary hover:underline"
+                    >
+                      {authorLabel}
+                    </Link>
                     {!chapterId && c.chapter_id && (
                       <Link
                         to={`/chapters/${c.chapter_id}`}

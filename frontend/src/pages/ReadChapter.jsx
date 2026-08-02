@@ -1,65 +1,72 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import axiosClient from '../api/axiosClient';
-import ComentSection from '../components/CommentSection';
-
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import axiosClient from "../api/axiosClient";
+import ComentSection from "../components/CommentSection";
+import { useAuth } from "../context/AuthContext";
 const THEMES = {
   dark: {
-    name: 'Tối',
-    bg: 'bg-[#13131b]',
-    text: 'text-[#e4e1ed]',
-    panel: 'bg-[#1f1f27] border-[#464554]/40',
+    name: "Tối",
+    bg: "bg-[#13131b]",
+    text: "text-[#e4e1ed]",
+    panel: "bg-[#1f1f27] border-[#464554]/40",
   },
   sepia: {
-    name: 'Vàng giấy',
-    bg: 'bg-[#f4ecd8]',
-    text: 'text-[#3b2e1e]',
-    panel: 'bg-[#eae0c8] border-[#c8b99b]',
+    name: "Vàng giấy",
+    bg: "bg-[#f4ecd8]",
+    text: "text-[#3b2e1e]",
+    panel: "bg-[#eae0c8] border-[#c8b99b]",
   },
   light: {
-    name: 'Sáng',
-    bg: 'bg-[#ffffff]',
-    text: 'text-[#1f2937]',
-    panel: 'bg-[#f3f4f6] border-[#d1d5db]',
+    name: "Sáng",
+    bg: "bg-[#ffffff]",
+    text: "text-[#1f2937]",
+    panel: "bg-[#f3f4f6] border-[#d1d5db]",
   },
 };
 
 export default function ReadChapter() {
   const { id } = useParams();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [chapter, setChapter] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [showSettings, setShowSettings] = useState(false);
 
   // Cấu hình đọc truyện lưu trong localStorage
-  const [theme, setTheme] = useState(() => localStorage.getItem('reader_theme') || 'dark');
-  const [fontSize, setFontSize] = useState(() => Number(localStorage.getItem('reader_fontSize')) || 18);
-  const [fontFamily, setFontFamily] = useState(() => localStorage.getItem('reader_font') || 'serif');
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("reader_theme") || "dark",
+  );
+  const [fontSize, setFontSize] = useState(
+    () => Number(localStorage.getItem("reader_fontSize")) || 18,
+  );
+  const [fontFamily, setFontFamily] = useState(
+    () => localStorage.getItem("reader_font") || "serif",
+  );
 
   useEffect(() => {
-    localStorage.setItem('reader_theme', theme);
+    localStorage.setItem("reader_theme", theme);
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem('reader_fontSize', String(fontSize));
+    localStorage.setItem("reader_fontSize", String(fontSize));
   }, [fontSize]);
 
   useEffect(() => {
-    localStorage.setItem('reader_font', fontFamily);
+    localStorage.setItem("reader_font", fontFamily);
   }, [fontFamily]);
 
   useEffect(() => {
     const fetchChapter = async () => {
       setLoading(true);
-      setError('');
+      setError("");
       try {
         const res = await axiosClient.get(`/chapters/${id}`);
         setChapter(res.data);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       } catch (err) {
-        setError('Không tìm thấy chương truyện này.');
+        setError("Không tìm thấy chương truyện này.");
       } finally {
         setLoading(false);
       }
@@ -71,15 +78,27 @@ export default function ReadChapter() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!chapter) return;
-      if (e.key === 'ArrowLeft' && chapter.prevChapterId) {
+      if (e.key === "ArrowLeft" && chapter.prevChapterId) {
         navigate(`/chapters/${chapter.prevChapterId}`);
-      } else if (e.key === 'ArrowRight' && chapter.nextChapterId) {
+      } else if (e.key === "ArrowRight" && chapter.nextChapterId) {
         navigate(`/chapters/${chapter.nextChapterId}`);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [chapter, navigate]);
+  
+  // Tự động lưu lịch sử đọc vào Database nếu đã đăng nhập
+  useEffect(() => {
+    if (user && chapter) {
+      axiosClient
+        .post("/library/history", {
+          novel_id: chapter.novel_id,
+          chapter_id: chapter.id,
+        })
+        .catch(() => {});
+    }
+  }, [user, chapter]);
 
   const currentTheme = THEMES[theme] || THEMES.dark;
 
@@ -95,7 +114,10 @@ export default function ReadChapter() {
     return (
       <div className="flex-grow flex flex-col items-center justify-center p-10 space-y-4">
         <p className="text-error text-headline-sm">{error}</p>
-        <Link to="/" className="bg-primary text-on-primary px-5 py-2 rounded-lg">
+        <Link
+          to="/"
+          className="bg-primary text-on-primary px-5 py-2 rounded-lg"
+        >
           Về trang chủ
         </Link>
       </div>
@@ -109,7 +131,9 @@ export default function ReadChapter() {
           to={`/chapters/${chapter.prevChapterId}`}
           className="px-4 py-2 rounded-lg bg-primary text-on-primary font-ui-small flex items-center gap-1 hover:bg-primary/90 transition-colors"
         >
-          <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+          <span className="material-symbols-outlined text-[18px]">
+            chevron_left
+          </span>
           Chương trước
         </Link>
       ) : (
@@ -132,7 +156,9 @@ export default function ReadChapter() {
           className="px-4 py-2 rounded-lg bg-primary text-on-primary font-ui-small flex items-center gap-1 hover:bg-primary/90 transition-colors"
         >
           Chương sau
-          <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+          <span className="material-symbols-outlined text-[18px]">
+            chevron_right
+          </span>
         </Link>
       ) : (
         <span className="px-4 py-2 rounded-lg border border-outline-variant/40 opacity-40 font-ui-small cursor-not-allowed">
@@ -143,7 +169,9 @@ export default function ReadChapter() {
   );
 
   return (
-    <div className={`flex-grow transition-colors duration-300 ${currentTheme.bg} ${currentTheme.text}`}>
+    <div
+      className={`flex-grow transition-colors duration-300 ${currentTheme.bg} ${currentTheme.text}`}
+    >
       <div className="max-w-3xl mx-auto px-4 md:px-8 py-8">
         {/* Header thông tin chương & Nút cài đặt */}
         <div className="flex flex-col gap-3 border-b border-outline-variant/30 pb-6 mb-6">
@@ -152,7 +180,9 @@ export default function ReadChapter() {
               to={`/novels/${chapter.novel_id}`}
               className="text-primary font-ui-medium hover:underline flex items-center gap-1 truncate"
             >
-              <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+              <span className="material-symbols-outlined text-[18px]">
+                arrow_back
+              </span>
               {chapter.novel_title}
             </Link>
 
@@ -161,7 +191,9 @@ export default function ReadChapter() {
               onClick={() => setShowSettings(!showSettings)}
               className={`px-3 py-1.5 rounded-lg border text-ui-small flex items-center gap-1.5 transition-colors ${currentTheme.panel}`}
             >
-              <span className="material-symbols-outlined text-[18px]">tune</span>
+              <span className="material-symbols-outlined text-[18px]">
+                tune
+              </span>
               Tùy chỉnh
             </button>
           </div>
@@ -177,7 +209,9 @@ export default function ReadChapter() {
 
           {/* Bảng tùy chỉnh giao diện đọc */}
           {showSettings && (
-            <div className={`mt-4 p-4 rounded-xl border space-y-4 ${currentTheme.panel}`}>
+            <div
+              className={`mt-4 p-4 rounded-xl border space-y-4 ${currentTheme.panel}`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <span className="text-ui-small font-medium">Màu nền:</span>
                 <div className="flex gap-2">
@@ -188,8 +222,8 @@ export default function ReadChapter() {
                       onClick={() => setTheme(key)}
                       className={`px-3 py-1 rounded-md text-ui-small border ${
                         theme === key
-                          ? 'border-primary ring-2 ring-primary/50 font-semibold'
-                          : 'border-outline-variant/40 opacity-80'
+                          ? "border-primary ring-2 ring-primary/50 font-semibold"
+                          : "border-outline-variant/40 opacity-80"
                       }`}
                     >
                       {item.name}
@@ -199,7 +233,9 @@ export default function ReadChapter() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <span className="text-ui-small font-medium">Cỡ chữ ({fontSize}px):</span>
+                <span className="text-ui-small font-medium">
+                  Cỡ chữ ({fontSize}px):
+                </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -230,18 +266,22 @@ export default function ReadChapter() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setFontFamily('serif')}
+                    onClick={() => setFontFamily("serif")}
                     className={`px-3 py-1 rounded border text-ui-small ${
-                      fontFamily === 'serif' ? 'border-primary font-semibold' : 'border-outline-variant/40'
+                      fontFamily === "serif"
+                        ? "border-primary font-semibold"
+                        : "border-outline-variant/40"
                     }`}
                   >
                     Có chân (Sách)
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFontFamily('sans')}
+                    onClick={() => setFontFamily("sans")}
                     className={`px-3 py-1 rounded border text-ui-small ${
-                      fontFamily === 'sans' ? 'border-primary font-semibold' : 'border-outline-variant/40'
+                      fontFamily === "sans"
+                        ? "border-primary font-semibold"
+                        : "border-outline-variant/40"
                     }`}
                   >
                     Không chân (Hiện đại)
@@ -258,7 +298,7 @@ export default function ReadChapter() {
         <article
           style={{ fontSize: `${fontSize}px` }}
           className={`chapter-content py-6 ${
-            fontFamily === 'serif' ? 'font-reading-body' : 'font-body-md'
+            fontFamily === "serif" ? "font-reading-body" : "font-body-md"
           }`}
           dangerouslySetInnerHTML={{ __html: chapter.content }}
         />
@@ -267,11 +307,11 @@ export default function ReadChapter() {
           <NavigationBar />
           <div>
             {/*khung binh luận*/}
-            <div className='mt-8'>
-              <CommentSection 
-              novelId={chapter.novel_id} 
-              chapterId={chapter.id} 
-              theme={theme}
+            <div className="mt-8">
+              <CommentSection
+                novelId={chapter.novel_id}
+                chapterId={chapter.id}
+                theme={theme}
               />
             </div>
           </div>
