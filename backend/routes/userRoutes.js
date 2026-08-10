@@ -5,7 +5,12 @@ const authMiddleware = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-// Cập nhật thông tin hồ sơ của chính mình - Cần đăng nhập
+const USER_PUBLIC_FIELDS = `
+    id, username, display_name, avatar_url, banner_url, bio, role, created_at,
+    avatar_frame, nameplate_theme, name_effect, profile_effect, custom_frame_url
+`;
+
+// Cập nhật thông tin hồ sơ
 router.put('/profile', authMiddleware, async (req, res) => {
     const { display_name, bio, avatar_url, banner_url } = req.body;
 
@@ -18,7 +23,7 @@ router.put('/profile', authMiddleware, async (req, res) => {
         );
 
         const [users] = await db.query(
-            'SELECT id, username, email, display_name, avatar_url, banner_url, bio, role, created_at FROM users WHERE id = ?',
+            `SELECT ${USER_PUBLIC_FIELDS}, email FROM users WHERE id = ?`,
             [req.user.id]
         );
 
@@ -32,7 +37,40 @@ router.put('/profile', authMiddleware, async (req, res) => {
     }
 });
 
-// Đổi mật khẩu - Cần đăng nhập
+// Cập nhật Bộ trang trí Cosmetic (Khung Avatar, Bảng tên, Hiệu ứng)
+router.put('/cosmetics', authMiddleware, async (req, res) => {
+    const { avatar_frame, nameplate_theme, name_effect, profile_effect, custom_frame_url } = req.body;
+
+    try {
+        await db.query(
+            `UPDATE users 
+             SET avatar_frame = ?, nameplate_theme = ?, name_effect = ?, profile_effect = ?, custom_frame_url = ?
+             WHERE id = ?`,
+            [
+                avatar_frame || 'none',
+                nameplate_theme || 'none',
+                name_effect || 'none',
+                profile_effect || 'none',
+                custom_frame_url || null,
+                req.user.id
+            ]
+        );
+
+        const [users] = await db.query(
+            `SELECT ${USER_PUBLIC_FIELDS}, email FROM users WHERE id = ?`,
+            [req.user.id]
+        );
+
+        res.json({
+            message: 'Đã lưu bộ trang trí hồ sơ!',
+            user: users[0]
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Lỗi server khi lưu hiệu ứng.' });
+    }
+});
+
 router.put('/password', authMiddleware, async (req, res) => {
     const { currentPassword, newPassword } = req.body;
 
@@ -60,12 +98,12 @@ router.put('/password', authMiddleware, async (req, res) => {
     }
 });
 
-// Xem trang hồ sơ công khai của một người dùng / tác giả bất kỳ
+// Xem hồ sơ công khai
 router.get('/:id', async (req, res) => {
     const userId = req.params.id;
     try {
         const [users] = await db.query(
-            'SELECT id, username, display_name, avatar_url, banner_url, bio, role, created_at FROM users WHERE id = ?',
+            `SELECT ${USER_PUBLIC_FIELDS} FROM users WHERE id = ?`,
             [userId]
         );
 

@@ -2,9 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import axiosClient, { getImageUrl, formatViews } from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
+import {
+  COSMETIC_CATALOG,
+  UserAvatar,
+  NameplateBar,
+  ProfileEffectOverlay,
+  getNameEffectClass,
+} from '../components/Cosmetics';
 
 export default function UserProfilePage() {
-  const { id } = useParams(); // Nếu vào /profile thì id là undefined
+  const { id } = useParams();
   const { user: currentUser, setUser, loading: authLoading } = useAuth();
 
   const targetUserId = id || currentUser?.id;
@@ -25,6 +32,17 @@ export default function UserProfilePage() {
   const [uploading, setUploading] = useState({ avatar: false, banner: false });
   const [saving, setSaving] = useState(false);
 
+  // State Tủ đồ Cosmetic
+  const [isCustomizing, setIsCustomizing] = useState(false);
+  const [cosmeticForm, setCosmeticForm] = useState({
+    avatar_frame: 'none',
+    nameplate_theme: 'none',
+    name_effect: 'none',
+    profile_effect: 'none',
+    custom_frame_url: '',
+  });
+  const [savingCosmetic, setSavingCosmetic] = useState(false);
+
   // State Đổi mật khẩu
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -35,12 +53,20 @@ export default function UserProfilePage() {
     setError('');
     try {
       const res = await axiosClient.get(`/users/${uid}`);
+      const u = res.data.user;
       setProfileData(res.data);
       setEditForm({
-        display_name: res.data.user.display_name || '',
-        bio: res.data.user.bio || '',
-        avatar_url: res.data.user.avatar_url || '',
-        banner_url: res.data.user.banner_url || '',
+        display_name: u.display_name || '',
+        bio: u.bio || '',
+        avatar_url: u.avatar_url || '',
+        banner_url: u.banner_url || '',
+      });
+      setCosmeticForm({
+        avatar_frame: u.avatar_frame || 'none',
+        nameplate_theme: u.nameplate_theme || 'none',
+        name_effect: u.name_effect || 'none',
+        profile_effect: u.profile_effect || 'none',
+        custom_frame_url: u.custom_frame_url || '',
       });
     } catch (err) {
       setError('Không tìm thấy hồ sơ người dùng này.');
@@ -52,6 +78,7 @@ export default function UserProfilePage() {
   useEffect(() => {
     if (targetUserId) {
       setIsEditing(false);
+      setIsCustomizing(false);
       fetchProfile(targetUserId);
     } else if (!authLoading) {
       setLoading(false);
@@ -83,12 +110,27 @@ export default function UserProfilePage() {
     try {
       const res = await axiosClient.put('/users/profile', editForm);
       setProfileData((prev) => ({ ...prev, user: res.data.user }));
-      setUser(res.data.user); // Đồng bộ ngay lên Navbar & AuthContext
+      setUser(res.data.user);
       setIsEditing(false);
     } catch (err) {
       alert(err.response?.data?.message || 'Lỗi khi lưu hồ sơ.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveCosmetics = async (e) => {
+    e.preventDefault();
+    setSavingCosmetic(true);
+    try {
+      const res = await axiosClient.put('/users/cosmetics', cosmeticForm);
+      setProfileData((prev) => ({ ...prev, user: res.data.user }));
+      setUser(res.data.user);
+      setIsCustomizing(false);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Lỗi khi lưu hiệu ứng.');
+    } finally {
+      setSavingCosmetic(false);
     }
   };
 
@@ -128,7 +170,7 @@ export default function UserProfilePage() {
       <div className="flex-grow flex items-center justify-center p-6">
         <div className="glass-panel rounded-xl p-8 max-w-md text-center space-y-4">
           <h2 className="font-headline-sm text-headline-sm text-primary">Hồ sơ cá nhân</h2>
-          <p className="text-on-surface-variant">Vui lòng đăng nhập để xem và tùy chỉnh hồ sơ của bạn.</p>
+          <p className="text-on-surface-variant">Vui lòng đăng nhập để xem và trang trí hồ sơ của bạn.</p>
           <Link
             to="/auth?mode=login"
             className="inline-block bg-primary text-on-primary px-6 py-2.5 rounded-lg font-ui-medium"
@@ -153,12 +195,16 @@ export default function UserProfilePage() {
 
   const { user: profileUser, novels, stats } = profileData;
   const displayName = profileUser.display_name || profileUser.username;
-  const initial = displayName.charAt(0).toUpperCase();
+
+  // Nếu đang mở Tủ đồ Trang trí thì xem trước (Live Preview) trực tiếp ngay trên thẻ Hồ sơ!
+  const activeCosmetics = isCustomizing ? cosmeticForm : profileUser;
 
   return (
     <main className="flex-grow w-full max-w-container-max mx-auto px-4 md:px-6 py-10 space-y-10">
-      {/* Thẻ Hồ sơ chính  */}
-      <section className="glass-panel rounded-2xl overflow-hidden border border-outline-variant/30 shadow-2xl">
+      {/* Thẻ Hồ sơ chính kèm Lớp phủ Hiệu ứng (Profile Effect Overlay) */}
+      <section className="relative glass-panel rounded-2xl overflow-hidden border border-outline-variant/30 shadow-2xl">
+        <ProfileEffectOverlay effect={activeCosmetics.profile_effect} />
+
         {/* Banner Ảnh bìa */}
         <div className="relative h-44 md:h-60 bg-gradient-to-r from-secondary-container via-surface-container-high to-primary/30 overflow-hidden">
           {(isEditing ? editForm.banner_url : profileUser.banner_url) && (
@@ -168,35 +214,44 @@ export default function UserProfilePage() {
               className="w-full h-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-surface-container/90 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-surface-container/95 via-transparent to-transparent" />
         </div>
 
-        <div className="px-6 md:px-10 pb-8">
-          {/* Hàng Avatar + Nút hành động */}
+        <div className="relative z-10 px-6 md:px-10 pb-8">
+          {/* Hàng Avatar (có Khung) */}
           <div className="relative flex flex-wrap items-end justify-between gap-4 -mt-14 md:-mt-16 mb-6">
-            <div className="relative">
-              {/* Khung chứa Avatar */}
-              <div className="w-28 h-28 md:w-32 md:h-32 rounded-full border-4 border-surface-container bg-surface-container-high overflow-hidden shadow-xl flex items-center justify-center">
-                {(isEditing ? editForm.avatar_url : profileUser.avatar_url) ? (
-                  <img
-                    src={getImageUrl(isEditing ? editForm.avatar_url : profileUser.avatar_url)}
-                    alt={displayName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="text-4xl font-bold text-primary">{initial}</span>
-                )}
-              </div>
-            </div>
+            <UserAvatar
+              user={profileUser}
+              size="xl"
+              previewOverride={{
+                avatar_url: isEditing ? editForm.avatar_url : profileUser.avatar_url,
+                avatar_frame: activeCosmetics.avatar_frame,
+                custom_frame_url: activeCosmetics.custom_frame_url,
+              }}
+            />
 
             {isOwnProfile && !isEditing && (
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2.5">
                 <button
-                  onClick={() => setIsEditing(true)}
+                  onClick={() => setIsCustomizing(!isCustomizing)}
+                  className={`px-4 py-2 rounded-lg font-ui-small font-medium flex items-center gap-1.5 transition-colors ${
+                    isCustomizing
+                      ? 'bg-tertiary text-on-tertiary'
+                      : 'bg-secondary-container text-on-secondary-container hover:bg-primary hover:text-on-primary'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+                  {isCustomizing ? 'Đang xem trước hiệu ứng' : 'Trang trí hiệu ứng'}
+                </button>
+                <button
+                  onClick={() => {
+                    setIsCustomizing(false);
+                    setIsEditing(true);
+                  }}
                   className="px-4 py-2 rounded-lg bg-primary text-on-primary font-ui-small font-medium hover:bg-primary/90 flex items-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-[18px]">edit</span>
-                  Chỉnh sửa hồ sơ
+                  Sửa hồ sơ
                 </button>
                 <button
                   onClick={() => {
@@ -212,7 +267,157 @@ export default function UserProfilePage() {
             )}
           </div>
 
-          {/* Form Chỉnh sửa Hồ sơ */}
+          {/* Tủ đồ Trang trí Hiệu ứng */}
+          {isOwnProfile && isCustomizing && (
+            <form
+              onSubmit={handleSaveCosmetics}
+              className="mb-8 p-6 rounded-xl bg-surface-container-low/95 border border-primary/40 space-y-5 shadow-xl"
+            >
+              <div className="flex justify-between items-center border-b border-outline-variant/30 pb-3">
+                <div>
+                  <h2 className="font-headline-sm text-[20px] text-primary">
+                    Tủ đồ Trang trí Hồ sơ
+                  </h2>
+                  <p className="text-[12px] text-on-surface-variant">
+                    Chọn mẫu bên dưới để xem trước trực tiếp ngay trên thẻ Hồ sơ của bạn!
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Chọn Khung Avatar */}
+                <div className="space-y-2">
+                  <label className="block text-ui-small font-medium text-primary">
+                    1. Khung Avatar (Avatar Decoration)
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {COSMETIC_CATALOG.avatarFrames.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setCosmeticForm({ ...cosmeticForm, avatar_frame: item.id })}
+                        className={`px-3 py-1.5 rounded-lg text-[13px] border transition-colors ${
+                          cosmeticForm.avatar_frame === item.id
+                            ? 'bg-primary text-on-primary border-primary font-medium'
+                            : 'bg-surface-container text-on-surface-variant border-outline-variant/50 hover:border-primary'
+                        }`}
+                      >
+                        {item.name}
+                      </button>
+                    ))}
+                  </div>
+                  {cosmeticForm.avatar_frame === 'custom' && (
+                    <input
+                      type="url"
+                      placeholder="Dán link PNG/GIF/WebP trong suốt từ GIPHY Stickers..."
+                      value={cosmeticForm.custom_frame_url}
+                      onChange={(e) =>
+                        setCosmeticForm({ ...cosmeticForm, custom_frame_url: e.target.value })
+                      }
+                      className="mt-2 w-full px-3 py-2 rounded-lg bg-surface-container border border-outline-variant text-on-surface text-ui-small"
+                    />
+                  )}
+                </div>
+
+                {/* Chọn Bảng tên (Nameplate) */}
+                <div className="space-y-2">
+                  <label className="block text-ui-small font-medium text-primary">
+                    2. Bảng tên (Nameplate)
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {COSMETIC_CATALOG.nameplates.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setCosmeticForm({ ...cosmeticForm, nameplate_theme: item.id })}
+                        className={`px-3 py-1.5 rounded-lg text-[13px] border transition-colors ${
+                          cosmeticForm.nameplate_theme === item.id
+                            ? 'bg-primary text-on-primary border-primary font-medium'
+                            : 'bg-surface-container text-on-surface-variant border-outline-variant/50 hover:border-primary'
+                        }`}
+                      >
+                        {item.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Chọn Hiệu ứng chữ tên */}
+                <div className="space-y-2">
+                  <label className="block text-ui-small font-medium text-primary">
+                    3. Hiệu ứng Tên hiển thị
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {COSMETIC_CATALOG.nameEffects.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setCosmeticForm({ ...cosmeticForm, name_effect: item.id })}
+                        className={`px-3 py-1.5 rounded-lg text-[13px] border transition-colors ${
+                          cosmeticForm.name_effect === item.id
+                            ? 'bg-primary text-on-primary border-primary font-medium'
+                            : 'bg-surface-container text-on-surface-variant border-outline-variant/50 hover:border-primary'
+                        }`}
+                      >
+                        {item.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Chọn Hiệu ứng phủ Hồ sơ */}
+                <div className="space-y-2">
+                  <label className="block text-ui-small font-medium text-primary">
+                    4. Hiệu ứng phủ Hồ sơ (Profile Effect)
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {COSMETIC_CATALOG.profileEffects.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setCosmeticForm({ ...cosmeticForm, profile_effect: item.id })}
+                        className={`px-3 py-1.5 rounded-lg text-[13px] border transition-colors ${
+                          cosmeticForm.profile_effect === item.id
+                            ? 'bg-primary text-on-primary border-primary font-medium'
+                            : 'bg-surface-container text-on-surface-variant border-outline-variant/50 hover:border-primary'
+                        }`}
+                      >
+                        {item.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCosmeticForm({
+                      avatar_frame: profileUser.avatar_frame || 'none',
+                      nameplate_theme: profileUser.nameplate_theme || 'none',
+                      name_effect: profileUser.name_effect || 'none',
+                      profile_effect: profileUser.profile_effect || 'none',
+                      custom_frame_url: profileUser.custom_frame_url || '',
+                    });
+                    setIsCustomizing(false);
+                  }}
+                  className="px-4 py-2 rounded-lg border border-outline-variant text-on-surface-variant"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCosmetic}
+                  className="px-6 py-2 rounded-lg bg-primary text-on-primary font-ui-medium hover:bg-primary/90 disabled:opacity-50"
+                >
+                  {savingCosmetic ? 'Đang lưu...' : 'Áp dụng hiệu ứng'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Form Chỉnh sửa Hồ sơ (Ảnh, Tên, Bio) */}
           {isEditing ? (
             <form onSubmit={handleSaveProfile} className="space-y-5 border-t border-outline-variant/30 pt-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -286,28 +491,34 @@ export default function UserProfilePage() {
               </div>
             </form>
           ) : (
-            /* Hiển thị thông tin Hồ sơ */
+            /* Hiển thị thông tin Hồ sơ + Bảng tên (Nameplate) */
             <div className="space-y-4">
-              <div>
+              <NameplateBar
+                theme={activeCosmetics.nameplate_theme}
+                className={activeCosmetics.nameplate_theme !== 'none' ? 'p-4 max-w-xl' : ''}
+              >
                 <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="font-headline-lg-mobile md:text-headline-lg text-primary">
+                  <h1
+                    className={`font-headline-lg-mobile md:text-headline-lg font-bold ${
+                      getNameEffectClass(activeCosmetics.name_effect) || 'text-primary'
+                    }`}
+                  >
                     {displayName}
                   </h1>
-                  <span className="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-label-caps uppercase">
+                  <span className="px-2.5 py-0.5 rounded-full bg-secondary-container/90 text-on-secondary-container text-[11px] font-label-caps uppercase">
                     {stats.totalNovels > 0 ? 'Tác giả / Nhóm dịch' : 'Thành viên Lumie'}
                   </span>
                 </div>
-                <p className="text-ui-small text-on-surface-variant">
+                <p className="text-ui-small text-on-surface-variant mt-1">
                   @{profileUser.username} • Tham gia từ{' '}
                   {new Date(profileUser.created_at).toLocaleDateString('vi-VN')}
                 </p>
-              </div>
+              </NameplateBar>
 
               <p className="text-body-md text-on-surface whitespace-pre-line max-w-3xl">
                 {profileUser.bio || 'Người dùng này chưa viết lời giới thiệu nào.'}
               </p>
 
-              {/* Thống kê tác phẩm */}
               <div className="flex flex-wrap gap-6 pt-3 border-t border-outline-variant/20 text-ui-small">
                 <div>
                   <strong className="text-primary text-[18px] mr-1.5">{stats.totalNovels}</strong>
@@ -327,7 +538,6 @@ export default function UserProfilePage() {
             </div>
           )}
 
-          {/* Khung Đổi mật khẩu */}
           {isOwnProfile && showPasswordModal && (
             <form
               onSubmit={handleChangePassword}

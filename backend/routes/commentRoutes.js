@@ -16,6 +16,7 @@ router.get("/", async (req, res) => {
     let query = `
             SELECT c.*, 
                   u.username, u.display_name, u.avatar_url,
+                  u.avatar_frame, u.nameplate_theme, u.name_effect, u.custom_frame_url,
                   ch.chapter_number, ch.title AS chapter_title
             FROM comments c
             JOIN users u ON c.user_id = u.id
@@ -60,6 +61,7 @@ router.post("/", authMiddleware, async (req, res) => {
     const [rows] = await db.query(
       `SELECT c.*, 
                 u.username, u.display_name, u.avatar_url,
+                u.avatar_frame, u.nameplate_theme, u.name_effect, u.custom_frame_url,
                 ch.chapter_number, ch.title AS chapter_title
              FROM comments c
              JOIN users u ON c.user_id = u.id

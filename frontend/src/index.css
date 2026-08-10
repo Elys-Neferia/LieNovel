@@ -38,3 +38,79 @@
   margin-top: 1.5em;
   margin-bottom: 0.75em;
 }
+
+/* Hiệu ứng Cosmetic kiểu Discord */
+@keyframes lumie-fall {
+  0% {
+    transform: translateY(-10%) translateX(0px) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(420px) translateX(35px) rotate(320deg);
+    opacity: 0;
+  }
+}
+
+@keyframes lumie-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes lumie-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-lumie-fall {
+  animation-name: lumie-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.animate-lumie-float {
+  animation: lumie-float 4s ease-in-out infinite;
+}
+
+.name-effect-kitsune {
+  background: linear-gradient(90deg, #ff85c0, #c084fc, #ff85c0);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: lumie-gradient-shift 3.5s ease infinite;
+  filter: drop-shadow(0 0 8px rgba(255, 133, 192, 0.45));
+}
+
+.name-effect-sakura {
+  background: linear-gradient(90deg, #ffd1e8, #ff66b2, #ffffff, #ff66b2);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: lumie-gradient-shift 3s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(255, 102, 178, 0.5));
+}
+
+.name-effect-angel {
+  background: linear-gradient(90deg, #e2e8f0, #a5b4fc, #c4b5fd, #e2e8f0);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: lumie-gradient-shift 4s ease infinite;
+  filter: drop-shadow(0 0 8px rgba(165, 180, 252, 0.5));
+}
